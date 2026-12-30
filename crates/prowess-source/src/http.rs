@@ -16,10 +16,22 @@ pub struct Http {
     agent: Agent,
 }
 
+fn root_certs() -> RootCerts {
+    #[cfg(target_os = "android")]
+    {
+        // Termux has no Android app context to initialize the platform verifier.
+        RootCerts::WebPki
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        RootCerts::PlatformVerifier
+    }
+}
+
 impl Http {
     /// Without encryption only if `local`.
     pub fn new(local: bool, timeout: Duration) -> Self {
-        let tls = TlsConfig::builder().root_certs(RootCerts::PlatformVerifier);
+        let tls = TlsConfig::builder().root_certs(root_certs());
         let agent = Agent::config_builder()
             .https_only(!local)
             .timeout_global(Some(timeout))
@@ -131,4 +143,19 @@ impl Http {
 pub fn is_loopback(host: &str) -> bool {
     let name = host.split(':').next().unwrap_or(host);
     name == "localhost" || name == "127.0.0.1"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn uses_roots_available_to_the_target() {
+        let http = Http::new(false, Duration::from_secs(1));
+        let roots = http.agent.config().tls_config().root_certs();
+        #[cfg(target_os = "android")]
+        assert!(matches!(roots, RootCerts::WebPki));
+        #[cfg(not(target_os = "android"))]
+        assert!(matches!(roots, RootCerts::PlatformVerifier));
+    }
 }
