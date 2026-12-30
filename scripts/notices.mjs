@@ -23,7 +23,9 @@ const COMMENTS = {
 };
 
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" }).split("\n");
-const missing = files.filter((file) => {
+const vendored = "apps/desktop/src-tauri/vendor/";
+const ours = files.filter((file) => !file.startsWith(vendored));
+const missing = ours.filter((file) => {
   const comment = COMMENTS[file.split(".").pop()];
   return comment && !readFileSync(file, "utf8").replaceAll("\r\n", "\n").includes(comment);
 });

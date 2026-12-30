@@ -1,6 +1,7 @@
 # A workspace of its own, so that the command line needs neither Tauri nor a
 # web view to build, and its lockfile stays small.
 [workspace]
+exclude = ["vendor"]
 
 [package]
 name = "prowess-desktop"
@@ -40,3 +41,29 @@ tauri-build = { version = "2", features = [] }
 
 [dev-dependencies]
 tempfile = "3.27.0"
+
+# Tauri gates desktop Linux code on target_os = "linux", while Termux builds
+# for target_os = "android". These copies make Android also take the Linux
+# desktop path, without changing the other platforms.
+[patch.crates-io]
+keyring = { path = "vendor/keyring" }
+muda = { path = "vendor/muda" }
+open = { path = "vendor/open" }
+rfd = { path = "vendor/rfd" }
+rustls-platform-verifier = { path = "vendor/rustls-platform-verifier" }
+tao = { path = "vendor/tao" }
+tauri = { path = "vendor/tauri" }
+tauri-build = { path = "vendor/tauri-build" }
+tauri-macros = { path = "vendor/tauri-macros" }
+tauri-plugin = { path = "vendor/tauri-plugin" }
+tauri-plugin-deep-link = { path = "vendor/tauri-plugin-deep-link" }
+tauri-plugin-dialog = { path = "vendor/tauri-plugin-dialog" }
+tauri-plugin-fs = { path = "vendor/tauri-plugin-fs" }
+tauri-plugin-opener = { path = "vendor/tauri-plugin-opener" }
+tauri-plugin-single-instance = { path = "vendor/tauri-plugin-single-instance" }
+tauri-plugin-updater = { path = "vendor/tauri-plugin-updater" }
+tauri-runtime = { path = "vendor/tauri-runtime" }
+tauri-runtime-wry = { path = "vendor/tauri-runtime-wry" }
+tauri-utils = { path = "vendor/tauri-utils" }
+tray-icon = { path = "vendor/tray-icon" }
+wry = { path = "vendor/wry" }
