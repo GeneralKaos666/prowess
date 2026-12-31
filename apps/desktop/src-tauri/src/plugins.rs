@@ -68,6 +68,8 @@ pub struct Plugins {
     /// Those on this computer whose plugins Prowess can read, and whether
     /// their program is there to change them.
     pub agents: Vec<(String, bool)>,
+    /// Agents that have a public list of plugins to discover.
+    pub lists: Vec<String>,
     pub unreadable: Vec<String>,
 }
 
@@ -521,6 +523,7 @@ impl Desk {
         Ok(Plugins {
             plugins: found.plugins.iter().map(PluginRow::from).collect(),
             agents,
+            lists: SHELVES.iter().map(|shelf| shelf.agent.into()).collect(),
             unreadable: found.unreadable.iter().map(problem).collect(),
         })
     }

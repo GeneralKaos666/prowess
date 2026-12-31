@@ -850,7 +850,11 @@ export type Plugins = { plugins: Array<PluginRow>,
  * Those on this computer whose plugins Prowess can read, and whether
  * their program is there to change them.
  */
-agents: Array<[string, boolean]>, unreadable: Array<string>, };
+agents: Array<[string, boolean]>, 
+/**
+ * Agents that have a public list of plugins to discover.
+ */
+lists: Array<string>, unreadable: Array<string>, };
 
 export type PluginSigns = { agent: string, id: string, name: string, enabled: boolean, findings: Array<FindingView>, };
 

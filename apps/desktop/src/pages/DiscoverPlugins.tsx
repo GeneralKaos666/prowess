@@ -35,7 +35,33 @@ interface Props {
 }
 
 /** Every plugin that the agents here could have. */
-export function DiscoverPlugins({ overview, plugins, busy, run, changed, words, setWords }: Props) {
+export function DiscoverPlugins(props: Props) {
+  const { overview, plugins } = props;
+  const hasList = plugins.agents.some(([id]) => plugins.lists.includes(id));
+  if (!hasList) return <NoPluginLists overview={overview} lists={plugins.lists} />;
+  return <PluginLists {...props} />;
+}
+
+/** Shown when no agent here has a public list Prowess can install from. */
+function NoPluginLists({ overview, lists }: { overview: Overview; lists: string[] }) {
+  const names = lists.map((id) => overview.agents.find((one) => one.id === id)?.name ?? id).join(", ");
+  return (
+    <div className="page discover">
+      <div className="page-head">
+        <div>
+          <h1>Discover plugins</h1>
+          <p className="soft">0 plugins</p>
+        </div>
+      </div>
+      <div className="nothing">
+        <p>None of the agents on this computer has a plugin list Prowess can install from.</p>
+        <p className="soft">Prowess lists plugins for: {names}.</p>
+      </div>
+    </div>
+  );
+}
+
+function PluginLists({ overview, plugins, busy, run, changed, words, setWords }: Props) {
   const [agent, setAgent] = useState<string>();
   const [group, setGroup] = useState<string>();
   const [order, setOrder] = useState<PluginOrder>("popular");

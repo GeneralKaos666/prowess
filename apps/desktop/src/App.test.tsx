@@ -80,7 +80,7 @@ beforeEach(() => {
     this.dispatchEvent(new Event("close"));
   };
   calls = [];
-  answers = { overview, plan, details, sources: [], health: [], rules: { active: false, broken: [] }, updates: [], scan: [scanned], recent: [], project: null, dress_window: false, relations: [], glance: null, servers: { servers: [], agents: [], unreadable: [], last: null }, plugins: { plugins: [], agents: [], unreadable: [] }, plugin_signs: [], adopt_exact: { taken: [], left: [] }, costs: [], hooks: { hooks: [], unreadable: [] }, kept: [], safe_keys: [], discover: shelf([]), app_info: { version: "0.1.0", updates: false, command: "prowess" } };
+  answers = { overview, plan, details, sources: [], health: [], rules: { active: false, broken: [] }, updates: [], scan: [scanned], recent: [], project: null, dress_window: false, relations: [], glance: null, servers: { servers: [], agents: [], unreadable: [], last: null }, plugins: { plugins: [], agents: [], lists: [], unreadable: [] }, plugin_signs: [], adopt_exact: { taken: [], left: [] }, costs: [], hooks: { hooks: [], unreadable: [] }, kept: [], safe_keys: [], discover: shelf([]), app_info: { version: "0.1.0", updates: false, command: "prowess" } };
   localStorage.clear();
   // Most tests are about someone who has used it before.
   localStorage.setItem("first-start", "done");
@@ -808,7 +808,7 @@ test("Home shows skills, servers and plugins alike, and what is wrong with any o
     ...servers, servers: [{ ...servers.servers[0], copies: [{ ...copy, findings: [danger] }] }],
     history: [{ id: 4, command: "add tracker", time: 1_700_000_100 }],
   };
-  answers.plugins = { plugins: [pluginRow("tool", { enabled: false })], agents: [["claude-code", true]], unreadable: [] } satisfies Plugins;
+  answers.plugins = { plugins: [pluginRow("tool", { enabled: false })], agents: [["claude-code", true]], lists: ["claude-code"], unreadable: [] } satisfies Plugins;
   answers.plugin_signs = [{ agent: "claude-code", id: "tool@m", name: "tool", enabled: false, findings: [danger] }];
   render(<App />);
   // A plugin that is off does nothing, so it needs nobody.
@@ -876,7 +876,7 @@ test("what is looked for stays on every page that finds something", async () => 
   const user = userEvent.setup();
   answers.discover_servers = serverShelf([serverCard("db", { verified: true, remote: true, key: true })], { all: 40, groups: [["Data", 1]] });
   answers.discover_plugins = { fitting: 0, missing: [], agents: [], groups: [], inAllGroups: 0, cards: [] };
-  answers.plugins = { plugins: [pluginRow("old")], agents: [["claude-code", true]], unreadable: [] };
+  answers.plugins = { plugins: [pluginRow("old")], agents: [["claude-code", true]], lists: ["claude-code"], unreadable: [] };
   render(<App />);
   await screen.findByRole("heading", { level: 1, name: "Home" });
   await user.keyboard("{Control>}k{/Control}");
@@ -1270,7 +1270,7 @@ const openPlugins = async () => {
 test("plugins are switched at once, but not those of an online account", async () => {
   answers.plugins = {
     plugins: [pluginRow("tool"), pluginRow("synced", { keeper: "account", canSwitch: false, canRemove: false })],
-    agents: [["claude-code", true]], unreadable: [],
+    agents: [["claude-code", true]], lists: ["claude-code"], unreadable: [],
   };
   answers.plan_plugin = { ...pluginPlan, kind: "disable", findings: [] };
   answers.apply_plugin = [];
@@ -1292,7 +1292,7 @@ test("plugins are switched at once, but not those of an online account", async (
 test("many plugins are changed together, each only in ways it can be", async () => {
   answers.plugins = {
     plugins: [pluginRow("tool"), pluginRow("other", { enabled: false }), pluginRow("synced", { keeper: "account", canSwitch: false, canRemove: false })],
-    agents: [["claude-code", true]], unreadable: [],
+    agents: [["claude-code", true]], lists: ["claude-code"], unreadable: [],
   };
   answers.plan_plugins = [[{ ...pluginPlan, id: 1, kind: "update", findings: [] }], ["other@m: no luck"]];
   answers.apply_plugin = [];
@@ -1308,8 +1308,19 @@ test("many plugins are changed together, each only in ways it can be", async () 
   expect(asked("apply_plugin")).toEqual([{ id: 1, allowCritical: false }]);
 });
 
+test("plugin discovery says when no agent here has a plugin list", async () => {
+  const user = userEvent.setup();
+  answers.plugins = { plugins: [pluginRow("tool")], agents: [["opencode", true]], lists: ["claude-code", "codex"], unreadable: [] };
+  render(<App start="Skills" />);
+  await user.click(await screen.findByRole("button", { name: "Plugins" }));
+  await user.click(await screen.findByRole("button", { name: "Find plugins" }));
+  expect(await screen.findByText("None of the agents on this computer has a plugin list Prowess can install from.")).toBeTruthy();
+  expect(screen.getByText("Prowess lists plugins for: Claude Code, Codex.")).toBeTruthy();
+  expect(asked("discover_plugins")).toEqual([]);
+});
+
 test("a plugin is shown before the agent installs it, and what differs is said", async () => {
-  answers.plugins = { plugins: [pluginRow("old")], agents: [["claude-code", true], ["codex", false]], unreadable: [] };
+  answers.plugins = { plugins: [pluginRow("old")], agents: [["claude-code", true], ["codex", false]], lists: ["claude-code", "codex"], unreadable: [] };
   answers.discover_plugins = {
     fitting: 4, missing: [], groups: [], inAllGroups: 4, agents: [{ agent: "claude-code", fitting: 3, about: "By X." }, { agent: "codex", fitting: 1, about: "By Y." }],
     cards: [card(0, "new"), card(1, "old"), card(2, "odd", { closed: "It is odd" }), card(3, "far", { agent: "codex" })],
@@ -1506,7 +1517,7 @@ test("what agents remember can be read, and what is left behind is looked for", 
 
 test("the signs of plugins are on the safety page", async () => {
   const user = userEvent.setup();
-  answers.plugins = { plugins: [pluginRow("tool")], agents: [["claude-code", true]], unreadable: [] };
+  answers.plugins = { plugins: [pluginRow("tool")], agents: [["claude-code", true]], lists: ["claude-code"], unreadable: [] };
   answers.plugin_signs = [
     { agent: "claude-code", id: "tool@m", name: "tool", enabled: true, findings: [{ ...pluginPlan.findings[0], id: "x" }] },
     { agent: "claude-code", id: "off@m", name: "off", enabled: false, findings: [{ ...pluginPlan.findings[0], id: "y" }] },
@@ -1646,7 +1657,7 @@ const PAGES: Page[] = [
 test.each(PAGES)("a screen reader can tell what is on the page %s", async (page) => {
   const member = { kind: "skill", name: "tone", agent: null, on: true };
   Object.assign(answers, {
-    servers, plugins: { plugins: [pluginRow("tool")], agents: [["claude-code", true]], unreadable: [] },
+    servers, plugins: { plugins: [pluginRow("tool")], agents: [["claude-code", true]], lists: ["claude-code"], unreadable: [] },
     project: { file: "C:/work/shop/prowess.toml", exists: false, policy: false, wanted: [], unlisted: [], unlistedServers: [], servers: [], plugins: [], others: [] },
     overview: page === "Project" ? { ...overview, project: "C:/work/shop" } : overview, updates: [], discover: shelf([shelfSkill("a", 3)]),
     sets: { choices: [member], sets: [{ name: "Writing", on: true, members: [member] }] }, guides: { files: [], changes: [], agents: [] },
