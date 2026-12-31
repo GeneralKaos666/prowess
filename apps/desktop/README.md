@@ -14,7 +14,7 @@ cd src-tauri && cargo test         # test what is behind them
 
 You need Node 22 or newer, Rust, and [what Tauri needs](https://tauri.app/start/prerequisites/) on your system. To try it without touching your own skills, set `PROWESS_HOME` to an empty folder and open a test project.
 
-On Termux, install `webkit2gtk-4.1` and `gtk3` from `x11-repo` and run it under Termux:X11. The patched crates in `src-tauri/vendor` make the Android build target take Tauri's GTK/WebKitGTK desktop path instead of its Android WebView path. Build it with `npm run build`, then `cargo build --target aarch64-linux-android --features tauri/custom-protocol` in `src-tauri`.
+On Termux, install `webkit2gtk-4.1` and `gtk3` from `x11-repo` and run it under Termux:X11. The patched crates in `src-tauri/vendor` make the Android build target take Tauri's GTK/WebKitGTK desktop path instead of its Android WebView path. Build it with `npm run build`, then `cargo build --target aarch64-linux-android --features tauri/custom-protocol` in `src-tauri`. To put it and its icon in the application menu, run `bash packaging/termux-menu.sh`.
 
 ## What it does
 
